@@ -77,10 +77,19 @@ import Testing
     #expect(listener.isRunning)
     let result = await actions.confirm(plan)
     #expect(result.requested == 1)
+    #expect(result.exited == 1)
+    #expect(result.stillRunning == 0)
     for _ in 0..<30 where listener.isRunning { try await Task.sleep(for: .milliseconds(20)) }
     #expect(!listener.isRunning)
     let retry = await actions.confirm(plan)
     #expect(retry.requested == 0)
+}
+
+@Test func gpuUtilizationIsAFractionWhenReported() async {
+    // Virtual machines may publish nothing, so absence is valid.
+    if let reading = await SystemProvider().gpuUtilization() {
+        #expect((0...1).contains(reading))
+    }
 }
 
 @Test func samplerSleepsWhenNoProviderIsNeeded() async {
@@ -94,4 +103,14 @@ import Testing
     policy.enabled = [.cpu]
     _ = await engine.sample(policy: policy, scanPorts: false, scanProcesses: false)
     #expect(await engine.nextDelay(policy: policy, scanProcesses: false) <= 1)
+}
+
+@Test func dockerFindsCommonRuntimeSockets() {
+    let paths = DockerMonitor.defaultSocketPaths(environment: ["DOCKER_HOST": "unix:///custom/engine.sock"], home: "/Users/test")
+    #expect(paths.first == "/custom/engine.sock")
+    #expect(paths.contains("/Users/test/.orbstack/run/docker.sock"))
+    #expect(paths.contains("/Users/test/.colima/default/docker.sock"))
+    #expect(paths.last == "/var/run/docker.sock")
+    let remote = DockerMonitor.defaultSocketPaths(environment: ["DOCKER_HOST": "tcp://10.0.0.5:2375"], home: "/Users/test")
+    #expect(!remote.contains { $0.contains("10.0.0.5") })
 }

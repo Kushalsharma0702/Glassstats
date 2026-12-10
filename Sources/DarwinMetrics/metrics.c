@@ -5,6 +5,7 @@
 #include <net/if.h>
 #include <net/route.h>
 #include <netdb.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <signal.h>
 #include <unistd.h>
@@ -42,7 +43,11 @@ bool gs_memory(GSMemory *memory) {
     mach_port_t host = mach_host_self();
     kern_return_t result = host_statistics64(host, HOST_VM_INFO64, (host_info64_t)&vm, &count);
     mach_port_deallocate(mach_task_self(), host);
-    if (result != KERN_SUCCESS || count != HOST_VM_INFO64_COUNT) return false;
+    // The kernel returns the struct size of the running OS, which can be smaller than the SDK's
+    // HOST_VM_INFO64_COUNT. Only require the fields read below.
+    const size_t needed = (offsetof(vm_statistics64_data_t, compressor_page_count) +
+                           sizeof(vm.compressor_page_count)) / sizeof(integer_t);
+    if (result != KERN_SUCCESS || count < needed) return false;
 
     uint64_t total = 0;
     size_t size = sizeof(total);

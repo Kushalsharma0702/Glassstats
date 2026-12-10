@@ -74,7 +74,7 @@ struct SettingsView: View {
     private var monitoring: some View {
         Form {
             Section("Modules") {
-                ForEach(Metric.allCases) { metric in
+                ForEach(Metric.selectable) { metric in
                     Toggle(metric.rawValue, isOn: Binding(
                         get: { model.preferences.isEnabled(metric) },
                         set: { model.preferences.enable(metric, $0) }
@@ -116,7 +116,7 @@ struct SettingsView: View {
             Toggle("Compact dashboard", isOn: $model.preferences.compact)
             Toggle("Animate activity charts", isOn: $model.preferences.animations)
             Section("Dashboard cards") {
-                ForEach(Metric.allCases) { metric in
+                ForEach(Metric.selectable) { metric in
                     Toggle(metric.rawValue, isOn: model.cardBinding(metric))
                         .disabled(!model.preferences.isEnabled(metric))
                 }

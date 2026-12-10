@@ -189,6 +189,7 @@ public struct MetricHistory: Sendable {
     public var memory = HistoryBuffer()
     public var down = HistoryBuffer()
     public var up = HistoryBuffer()
+    public var gpu = HistoryBuffer()
 }
 
 public struct TelemetrySnapshot: Sendable {
@@ -199,6 +200,7 @@ public struct TelemetrySnapshot: Sendable {
     public var network: NetworkUsage?
     public var thermal: ThermalState?
     public var hardware: HardwareInfo?
+    public var gpuUtilization: Double?
     public var storage: StorageUsage?
     public var processes: [ProcessReading]?
     public var ports: SocketInventory?
@@ -211,6 +213,9 @@ public enum Metric: String, CaseIterable, Codable, Identifiable, Sendable {
     case cpu = "CPU", memory = "Memory", gpu = "GPU", neural = "Neural Engine"
     case thermal = "Temperature", fans = "Fans", network = "Network", storage = "Storage", ports = "Ports", docker = "Docker"
     public var id: Self { self }
+    /// Metrics a user can turn on. Fans stays decodable for old preferences but has no reader yet,
+    /// so it is not offered rather than shown as a permanently empty card.
+    public static var selectable: [Metric] { allCases.filter { $0 != .fans } }
 }
 
 public struct SamplingPolicy: Equatable, Sendable {

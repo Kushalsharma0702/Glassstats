@@ -4,6 +4,20 @@
 
 GlassStats is a native macOS monitor with a transparent desktop dashboard and configurable menu-bar readouts. Glance at CPU, memory, and network activity, see what owns a busy development port, or check which containers are running without switching to a full-size monitoring window.
 
+<p>
+  <a href="https://github.com/Kushalsharma0702/Glassstats/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Kushalsharma0702/Glassstats?style=for-the-badge&logo=github&color=67e6ff&labelColor=0d1220"></a>
+  <a href="https://github.com/Kushalsharma0702/Glassstats/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Kushalsharma0702/Glassstats?style=for-the-badge&color=6ff0cd&labelColor=0d1220"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b89bff?style=for-the-badge&labelColor=0d1220"></a>
+</p>
+
+### ▶ [Try the live demo in your browser](https://kushalsharma0702.github.io/Glassstats/demo.html)
+
+Search ports, select a process, step through the stop confirmation, and browse a Docker list. It runs on simulated data, so there is nothing to install.
+
+<p align="center">
+  <a href="https://kushalsharma0702.github.io/Glassstats/demo.html"><img src="docs/demo.svg" width="760" alt="Animated preview: live CPU and network charts, then finding the process on port 3000 and confirming a graceful stop"></a>
+</p>
+
 [Install](#install-glassstats) · [Build from source](#build-from-source) · [Controls](#make-it-yours) · [Troubleshooting](#troubleshooting) · [Contribute](#contribute)
 
 **macOS 14+ target** · **Apple Silicon and Intel builds** · **SwiftUI and AppKit** · **MIT license**
@@ -25,6 +39,10 @@ GlassStats is a native macOS monitor with a transparent desktop dashboard and co
 <td><strong>Check Docker at a glance</strong><br>See container names, images, status, and published ports from the local Docker Engine.</td>
 </tr>
 </table>
+
+## Like it?
+
+If GlassStats earns a spot on your desktop, **[⭐ star the repo](https://github.com/Kushalsharma0702/Glassstats)**. It is the cheapest way to help other developers find it. Bug reports and ideas go in [Issues](https://github.com/Kushalsharma0702/Glassstats/issues/new/choose).
 
 ## Install GlassStats
 
@@ -142,7 +160,7 @@ A non-loopback bind shows where a socket is listening locally. Firewall and rout
 
 ### Docker
 
-Start Docker Desktop or a compatible local engine that exposes the Docker Desktop Unix socket or `/var/run/docker.sock`. Open **Docker** from the menu bar or dashboard card. The list refreshes every five seconds while visible and less frequently in Low Power mode or when the engine is unavailable. Use **Refresh** after starting the engine. GlassStats reads container names, images, runtime state, and published ports. [Docker Engine container listing](https://docs.docker.com/reference/api/engine/version/v1.57/operations/ContainerList/)
+Start Docker Desktop, OrbStack, Colima, Rancher Desktop, Lima, or any engine on `/var/run/docker.sock`. GlassStats also honors a `unix://` `DOCKER_HOST`. Open **Docker** from the menu bar or dashboard card. The list refreshes every five seconds while visible and less frequently in Low Power mode or when the engine is unavailable. Use **Refresh** after starting the engine. GlassStats reads container names, images, runtime state, and published ports. [Docker Engine container listing](https://docs.docker.com/reference/api/engine/version/v1.57/operations/ContainerList/)
 
 ### Desktop widgets
 
@@ -155,7 +173,7 @@ Live WidgetKit snapshots require a [signed App Group build](docs/RELEASING.md). 
 | CPU and memory | CPU usage per logical core, load averages, memory use, available-memory estimate, compression, swap, and macOS memory pressure events. |
 | Network and storage | Transfer rates and session totals for the primary interface, plus capacity and free space on the volume containing your home directory. |
 | Processes | Searchable, sortable CPU and physical memory readings while the inspector is visible. |
-| Hardware | Metal device information, Core ML Neural Engine availability, and macOS thermal pressure. Temperature, fan RPM, and system-wide GPU and Neural Engine utilization are unavailable in the current build. |
+| Hardware | Metal device information, Core ML Neural Engine availability, and macOS thermal pressure. GPU utilization is shown when the graphics driver reports it. Temperature, fan RPM, and Neural Engine utilization are unavailable. |
 
 GlassStats schedules readings around the features in use. Hiding the dashboard releases its rendering view, and unused network, port, and Docker collectors stop in the default menu-bar-only setup.
 
@@ -175,7 +193,7 @@ These are process measurements from one Apple Silicon Mac on macOS 26.6. The obs
 | The dashboard is missing | Press **⌃⌥⌘G**. If the menu-bar readout is visible, you can also click it or choose **Toggle Dashboard** from its right-click menu. |
 | A card or graph is missing | Check the sliders menu and **Settings → Monitoring → Modules**. CPU and memory sparklines are hidden in compact mode. Low Power hides dashboard sparklines. |
 | Docker Engine unavailable | Start the local engine, confirm it exposes a supported local socket, then click **Refresh** in the Docker pane. |
-| Port closing skips a process | The action is scoped to eligible local development processes owned by your account. Protected apps, system executables, and the Docker backend are excluded. |
+| Port closing skips a process | The action is scoped to eligible local development processes owned by your account. Protected apps, system executables, and the Docker backend are excluded. After a stop, the app reports how many processes exited and how many are still shutting down. |
 | Build fails with missing tools or SDK | Check `xcode-select -p`, `swift --version`, and `xcrun --show-sdk-version`. Select a toolchain with the macOS 26 SDK or later and rerun the build. |
 
 ## Privacy

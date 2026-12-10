@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" role="img" aria-label="Animated preview: GlassStats shows live CPU and network charts, finds the process on port 3000, and confirms a graceful stop">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b3a6b"/><stop offset=".55" stop-color="#5a2f8f"/><stop offset="1" stop-color="#0f6c78"/></linearGradient>
+    <linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#67e6ff" stop-opacity="0"/><stop offset=".25" stop-color="#67e6ff"/><stop offset="1" stop-color="#6ff0cd"/></linearGradient>
+    <clipPath id="c1"><rect x="40" y="120" width="150" height="40"/></clipPath>
+    <clipPath id="c2"><rect x="40" y="196" width="318" height="52"/></clipPath>
+    <style>text{font-family:-apple-system,"SF Pro Text",Helvetica,Arial,sans-serif;fill:#eef2fb}.m{fill:#a9b6d3}.mono{font-family:ui-monospace,Menlo,monospace}</style>
+  </defs>
+  <rect width="880" height="330" rx="18" fill="url(#bg)"/>
+
+  <!-- dashboard glass -->
+  <rect x="20" y="20" width="360" height="290" rx="18" fill="#ffffff" fill-opacity=".10" stroke="#ffffff" stroke-opacity=".25"/>
+  <text x="40" y="52" font-size="15" font-weight="700">GlassStats</text>
+  <text x="340" y="52" font-size="11" text-anchor="end" class="m">live</text>
+  <circle cx="352" cy="48" r="4" fill="#6ff0cd"><animate attributeName="opacity" values="1;.25;1" dur="1.4s" repeatCount="indefinite"/></circle>
+  <text x="40" y="82" font-size="11" class="m">CPU</text>
+    <text x="200" y="82" font-size="11" class="m">Memory</text>
+  <text x="200" y="112" font-size="24" font-weight="700">11.2 GB</text>
+  <g clip-path="url(#c1)"><path transform="translate(0 22)" fill="none" stroke="#67e6ff" stroke-width="2" d="M40 130 L58 120 L76 126 L94 106 L112 118 L130 102 L148 114 L166 104 L184 112 L202 100 L220 112 L238 98 L256 110 L274 100 L292 112 L310 102 L328 114 L346 104 L364 116 L382 106 L400 118 L418 108"><animateTransform attributeName="transform" additive="sum" type="translate" from="0 0" to="-72 0" dur="2.4s" repeatCount="indefinite"/></path></g>
+  <text x="40" y="112" font-size="24" font-weight="700">24%<animate attributeName="opacity" values="1;.85;1" dur="2.4s" repeatCount="indefinite"/></text>
+  <text x="40" y="180" font-size="11" class="m">Network</text>
+    <g clip-path="url(#c2)"><path fill="none" stroke="url(#fade)" stroke-width="2.4" d="M40 240 C60 210 80 244 100 222 S140 200 160 226 S200 246 220 214 S260 202 280 230 S320 240 340 212 S380 206 400 232 S440 244 460 218 S500 204 520 230 S560 246 580 216 S620 202 640 228 S680 246 700 214"><animateTransform attributeName="transform" type="translate" from="0 0" to="-180 0" dur="3.2s" repeatCount="indefinite"/></path></g>
+  <text x="40" y="282" font-size="12" class="m">↓ 840 KB/s   ↑ 96 KB/s</text>
+  <text x="340" y="282" font-size="12" text-anchor="end" class="m">11 listening ›</text>
+
+  <!-- port inspector -->
+  <rect x="410" y="20" width="450" height="290" rx="18" fill="#05080f" fill-opacity=".78" stroke="#ffffff" stroke-opacity=".18"/>
+  <text x="432" y="52" font-size="13" font-weight="700">Port inspector</text>
+  <rect x="432" y="66" width="406" height="30" rx="8" fill="#ffffff" fill-opacity=".08"/>
+  <text x="446" y="86" font-size="12.5" class="mono" opacity="0"><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.05;.12;1" dur="8s" repeatCount="indefinite"/>3000</text>
+
+  <g>
+    <rect x="432" y="108" width="406" height="38" rx="8" fill="#67e6ff" fill-opacity="0">
+      <animate attributeName="fill-opacity" values="0;0;.18;.18;0;0" keyTimes="0;.22;.3;.62;.68;1" dur="8s" repeatCount="indefinite"/></rect>
+    <text x="446" y="132" font-size="14" font-weight="700" fill="#eef2fb">:3000</text>
+    <text x="520" y="132" font-size="14">node</text>
+    <text x="600" y="132" font-size="12.5" class="m mono">pid 48213 · TCP · localhost</text>
+    <animate attributeName="opacity" values="1;1;1;1;0;0;1" keyTimes="0;.5;.62;.68;.74;.96;1" dur="8s" repeatCount="indefinite"/>
+  </g>
+  <text x="446" y="176" font-size="12" class="m" opacity="0">Error: listen EADDRINUSE: address already in use :::3000
+    <animate attributeName="opacity" values="1;1;0;0;0;0;1" keyTimes="0;.04;.12;.7;.8;.96;1" dur="8s" repeatCount="indefinite"/></text>
+
+  <!-- confirm sheet -->
+  <g opacity="0">
+    <animate attributeName="opacity" values="0;0;0;1;1;0;0" keyTimes="0;.3;.34;.4;.62;.66;1" dur="8s" repeatCount="indefinite"/>
+    <rect x="452" y="164" width="366" height="128" rx="14" fill="#10172a" stroke="#ffffff" stroke-opacity=".2"/>
+    <text x="470" y="190" font-size="13.5" font-weight="700">Stop 1 process?</text>
+    <text x="470" y="212" font-size="12" class="m">node · PID 48213 · :3000</text>
+    <text x="470" y="230" font-size="11" class="m mono">/Users/you/app/server.js</text>
+    <rect x="600" y="248" width="76" height="28" rx="8" fill="#ffffff" fill-opacity=".1"/><text x="638" y="267" font-size="12" text-anchor="middle">Cancel</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" values="0;0;0;1;1;0;0" keyTimes="0;.3;.34;.4;.62;.66;1" dur="8s" repeatCount="indefinite"/>
+    <rect x="690" y="248" width="118" height="28" rx="8" fill="#ff7a8a"/>
+    <text x="749" y="267" font-size="12" font-weight="700" text-anchor="middle" fill="#2a0710" style="fill:#2a0710">Stop 1 Process</text>
+  </g>
+
+  <!-- result -->
+  <g opacity="0">
+    <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.7;.76;.96;1" dur="8s" repeatCount="indefinite"/>
+    <circle cx="452" cy="170" r="9" fill="#6ff0cd"/>
+    <path d="M447 170 l4 4 l7 -8" stroke="#05080f" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="470" y="175" font-size="14" font-weight="700" fill="#6ff0cd" style="fill:#6ff0cd">Stopped node · port 3000 is free</text>
+    <text x="470" y="200" font-size="12" class="m">npm run dev works again. Nothing else was touched.</text>
+  </g>
+</svg>

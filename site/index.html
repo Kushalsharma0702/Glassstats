@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlassStats — Your Mac's vitals, ports and containers on glass</title>
+<meta name="description" content="A native macOS dashboard that floats beside your editor. See CPU, memory and network, find what's holding port 3000, check Docker, and stop it safely. No accounts, no telemetry.">
+<meta name="color-scheme" content="dark light">
+<meta property="og:title" content="GlassStats for macOS">
+<meta property="og:description" content="Vitals, ports and containers on a transparent dashboard. Native, private, free and open source.">
+<meta property="og:type" content="website">
+<style>
+:root{
+  --bg:#07090f; --bg2:#0d1220; --ink:#eef2fb; --muted:#9aa6bf; --line:rgba(255,255,255,.10);
+  --glass:rgba(255,255,255,.055); --glass-strong:rgba(255,255,255,.09);
+  --accent:#67e6ff; --accent2:#b89bff; --accent3:#6ff0cd; --btn-ink:#04121a;
+  --shadow:0 30px 80px rgba(0,0,0,.55);
+  --glow1:rgba(103,230,255,.20); --glow2:rgba(184,155,255,.18);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f4f6fb; --bg2:#e9edf7; --ink:#0c1324; --muted:#51607d; --line:rgba(12,19,36,.12);
+    --glass:rgba(255,255,255,.65); --glass-strong:rgba(255,255,255,.85);
+    --accent:#0a6b8f; --accent2:#6a45d6; --accent3:#0a7a62; --btn-ink:#fff;
+    --shadow:0 30px 70px rgba(30,45,90,.22);
+    --glow1:rgba(10,107,143,.16); --glow2:rgba(106,69,214,.13);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); background:var(--bg);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, var(--glow2), transparent 60%),
+    radial-gradient(55rem 38rem at 0% 10%, var(--glow1), transparent 60%),
+    linear-gradient(180deg, var(--bg), var(--bg2));
+}
+a{color:inherit}
+.wrap{max-width:1120px; margin:0 auto; padding:0 24px}
+:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:8px}
+
+/* nav */
+nav{display:flex; align-items:center; justify-content:space-between; padding:20px 0}
+.brand{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:-.01em; text-decoration:none}
+.logo{width:26px; height:26px; border-radius:8px; border:1px solid var(--line);
+  background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:inset 0 0 0 4px rgba(255,255,255,.18)}
+.links{display:flex; gap:22px; align-items:center; font-size:14px; color:var(--muted)}
+.links a{text-decoration:none} .links a:hover{color:var(--ink)}
+
+/* buttons */
+.btn{display:inline-flex; align-items:center; gap:8px; padding:13px 22px; border-radius:12px; font-weight:600;
+  text-decoration:none; border:1px solid var(--line); transition:transform .15s, background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent3)); color:var(--btn-ink); border-color:transparent}
+.btn.ghost{background:var(--glass)}
+.btn.small{padding:8px 14px; font-size:14px}
+
+/* hero */
+.hero{display:grid; grid-template-columns:1.1fr .9fr; gap:48px; align-items:center; padding:48px 0 72px}
+.pill{display:inline-flex; gap:8px; align-items:center; font-size:13px; color:var(--muted);
+  padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:var(--glass)}
+.dot{width:7px; height:7px; border-radius:50%; background:var(--accent3); box-shadow:0 0 10px var(--accent3)}
+h1{font-size:clamp(38px,5.6vw,66px); line-height:1.04; letter-spacing:-.035em; margin:20px 0 18px}
+h1 em{font-style:normal; background:linear-gradient(120deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text; background-clip:text; color:transparent}
+.lead{font-size:19px; color:var(--muted); max-width:34em; margin:0 0 28px}
+.cta{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:18px}
+.fine{font-size:13px; color:var(--muted)}
+kbd{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace; padding:2px 7px; border-radius:6px;
+  border:1px solid var(--line); background:var(--glass-strong)}
+
+.stage{position:relative; display:grid; place-items:center; min-height:520px}
+.stage::before{content:""; position:absolute; inset:6% 4%; border-radius:32px;
+  background:linear-gradient(145deg,#1b3a6b,#5a2f8f 55%,#0f6c78); opacity:.9; filter:saturate(1.1)}
+.stage img{position:relative; width:min(330px,78%); height:auto; border-radius:22px;
+  box-shadow:var(--shadow); border:1px solid var(--line)}
+.stage .light{display:none}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]) .stage .dark{display:none}
+  :root:not([data-theme="dark"]) .stage .light{display:block}
+}
+
+/* sections */
+section{padding:72px 0}
+.eyebrow{font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:700}
+h2{font-size:clamp(28px,3.8vw,42px); line-height:1.1; letter-spacing:-.025em; margin:10px 0 14px}
+.sub{color:var(--muted); font-size:18px; max-width:40em; margin:0 0 40px}
+.grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px}
+.card{padding:26px; border-radius:20px; border:1px solid var(--line); background:var(--glass);
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px)}
+.card h3{margin:14px 0 8px; font-size:19px; letter-spacing:-.01em}
+.card p{margin:0; color:var(--muted); font-size:15.5px}
+.icon{width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:20px;
+  border:1px solid var(--line); background:var(--glass-strong)}
+
+/* ports flow */
+.flow{display:grid; grid-template-columns:1fr 1fr; gap:36px; align-items:center}
+.term{border-radius:16px; border:1px solid var(--line); background:rgba(5,8,15,.82); color:#dce6ff;
+  box-shadow:var(--shadow); overflow:hidden; font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace}
+.term .bar{padding:10px 14px; border-bottom:1px solid rgba(255,255,255,.08); display:flex; gap:7px}
+.term .bar i{width:11px; height:11px; border-radius:50%; background:#ff5f57}
+.term .bar i:nth-child(2){background:#febc2e} .term .bar i:nth-child(3){background:#28c840}
+.term pre{margin:0; padding:18px 20px; overflow-x:auto; white-space:pre}
+.hl{color:#67e6ff} .warn{color:#ffb86b} .ok{color:#6ff0cd} .dim{color:#7d8aa8}
+.steps{list-style:none; margin:0; padding:0; display:grid; gap:16px}
+.steps li{display:flex; gap:14px}
+.steps b{flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
+  font-size:14px; background:var(--glass-strong); border:1px solid var(--line); color:var(--accent)}
+.steps p{margin:0; color:var(--muted)} .steps strong{color:var(--ink)}
+
+/* trust */
+.trust{display:grid; grid-template-columns:repeat(4,1fr); gap:18px}
+.stat{padding:22px; border-radius:18px; border:1px solid var(--line); background:var(--glass)}
+.stat .n{font-size:30px; font-weight:750; letter-spacing:-.03em;
+  background:linear-gradient(120deg,var(--accent),var(--accent3)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.stat p{margin:4px 0 0; font-size:14.5px; color:var(--muted)}
+
+/* faq */
+details{border-bottom:1px solid var(--line); padding:18px 0}
+summary{cursor:pointer; font-weight:600; font-size:17px; list-style:none; display:flex; justify-content:space-between; gap:16px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+"; color:var(--accent); font-size:22px; line-height:1}
+details[open] summary::after{content:"–"}
+details p{color:var(--muted); margin:12px 0 0; max-width:46em}
+
+.final{text-align:center; padding:84px 24px; border-radius:28px; border:1px solid var(--line);
+  background:linear-gradient(145deg,var(--glass-strong),var(--glass))}
+.final h2{margin-top:0} .final .cta{justify-content:center}
+footer{padding:40px 0 56px; color:var(--muted); font-size:14px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:14px}
+footer a{margin-right:18px; text-decoration:none} footer a:hover{color:var(--ink)}
+
+@media (max-width:900px){
+  .hero,.flow{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+  .trust{grid-template-columns:1fr 1fr}
+  .links a.hide-sm{display:none}
+  .stage{min-height:440px}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important; scroll-behavior:auto !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="Primary">
+    <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>GlassStats</a>
+    <div class="links">
+      <a class="hide-sm" href="demo.html">Live demo</a>
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#ports">Ports</a>
+      <a class="hide-sm" href="#privacy">Privacy</a>
+      <a class="hide-sm" href="#faq">FAQ</a>
+      <a class="btn ghost small" href="https://github.com/Kushalsharma0702/Glassstats">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div>
+      <span class="pill"><span class="dot" aria-hidden="true"></span>Native macOS · Apple Silicon &amp; Intel</span>
+      <h1>Your Mac's vitals, ports and containers — <em>on glass.</em></h1>
+      <p class="lead">A transparent dashboard that floats beside your editor. See CPU, memory and network at a glance, find out what's holding port 3000, check Docker, and stop the culprit safely.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Kushalsharma0702/Glassstats/releases/latest">Download for macOS</a>
+        <a class="btn ghost" href="demo.html">Try the live demo</a>
+      </div>
+      <p class="fine">Free and open source · macOS 14 or later · Press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>G</kbd> to show or hide</p>
+    </div>
+    <div class="stage" aria-hidden="false">
+      <img class="dark" src="dashboard-dark.png" width="860" height="1655" alt="GlassStats dashboard in dark appearance, showing CPU and memory cards, network trends, and shortcuts to ports and Docker">
+      <img class="light" src="dashboard-light.png" width="860" height="1655" alt="GlassStats dashboard in light appearance">
+    </div>
+  </header>
+
+  <section id="features">
+    <div class="eyebrow">Built for people who code</div>
+    <h2>Everything you check ten times a day. Nothing you don't.</h2>
+    <p class="sub">A glanceable panel instead of a full-size monitoring window, tuned to stay out of your way and out of your battery.</p>
+    <div class="grid">
+      <article class="card"><div class="icon" aria-hidden="true">◐</div>
+        <h3>Vitals, always in view</h3>
+        <p>CPU, memory, network, storage and thermal pressure on a see-through panel you can leave beside your editor. Choose what appears in the menu bar.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true">⌁</div>
+        <h3>Find the owner of any port</h3>
+        <p>Search local TCP listeners and UDP sockets by port, process name or PID. See exactly who owns <code>:3000</code> before you do anything.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true">▣</div>
+        <h3>Docker at a glance</h3>
+        <p>Container names, images, status and published ports, read from your local Docker Engine. No Docker CLI needed.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true">✓</div>
+        <h3>Safe by design</h3>
+        <p>Stopping a process always shows what will be affected first, asks for confirmation, and sends a graceful stop. System processes and apps are protected.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true">⚡</div>
+        <h3>Light on resources</h3>
+        <p>Samples only what's on screen and sleeps when idle. A Low Power mode slows polling further when you're on battery.</p></article>
+      <article class="card"><div class="icon" aria-hidden="true">▦</div>
+        <h3>Yours to arrange</h3>
+        <p>Show or hide cards, go compact, pick light, dark or system appearance, pin it above other windows or across all Spaces, and add Notification Center widgets.</p></article>
+    </div>
+  </section>
+
+  <section id="ports">
+    <div class="flow">
+      <div>
+        <div class="eyebrow">Port inspector</div>
+        <h2>“Address already in use.” Solved in three clicks.</h2>
+        <p class="sub" style="margin-bottom:26px">No more <code>lsof | grep | kill</code> from memory.</p>
+        <ol class="steps">
+          <li><b>1</b><p><strong>Search</strong> by port, process or PID. Results are live.</p></li>
+          <li><b>2</b><p><strong>Review</strong> the processes that would be affected, including others listening on their sockets.</p></li>
+          <li><b>3</b><p><strong>Confirm</strong> to request a graceful stop. GlassStats re-checks the process is still the same one before it acts.</p></li>
+        </ol>
+      </div>
+      <div class="term" role="img" aria-label="Illustration of the old terminal workflow compared with a GlassStats confirmation">
+        <div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="dim">$</span> npm run dev
+<span class="warn">Error: listen EADDRINUSE: address already in use :::3000</span>
+
+<span class="dim">── in GlassStats ──────────────</span>
+<span class="hl">:3000</span>  node  <span class="dim">pid 48213  · TCP · localhost</span>
+
+<span class="dim">Stop 1 process?</span>
+  node  <span class="dim">/Users/you/app/server.js</span>
+<span class="ok">▸ Stop 1 Process</span>   <span class="dim">Cancel</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="eyebrow">Private by default</div>
+    <h2>It watches your Mac. It doesn't watch you.</h2>
+    <p class="sub">No account, no analytics, no ads. The only connection GlassStats makes is to your own Docker socket on this Mac.</p>
+    <div class="trust">
+      <div class="stat"><div class="n">0</div><p>Accounts or sign-ups</p></div>
+      <div class="stat"><div class="n">0</div><p>Analytics or telemetry</p></div>
+      <div class="stat"><div class="n">0</div><p>Third-party dependencies</p></div>
+      <div class="stat"><div class="n">MIT</div><p>Open source, read every line</p></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="eyebrow">FAQ</div>
+    <h2>Good questions</h2>
+    <details><summary>Which Macs does it run on?</summary>
+      <p>Apple Silicon and Intel Macs running macOS 14 or later.</p></details>
+    <details><summary>Why does macOS warn me when I open it?</summary>
+      <p>Early builds are not yet notarized by Apple, so macOS shows a first-launch prompt for downloaded apps. Open System Settings → Privacy &amp; Security and choose Open Anyway once. Verify your download with the published SHA-256 checksum. Notarized releases are on the roadmap.</p></details>
+    <details><summary>Can it stop any process?</summary>
+      <p>No, deliberately. It only offers to stop processes you own that run from development locations such as your home folder, <code>/usr/local</code> or <code>/opt</code>. System processes, app bundles, and GlassStats itself are excluded, and you confirm every stop.</p></details>
+    <details><summary>Does it show temperatures and fan speeds?</summary>
+      <p>Not today. GlassStats shows the thermal pressure reported by macOS. If you need detailed sensor readouts, tools like iStat Menus or Stats are a better fit. GlassStats focuses on a dashboard that stays visible while you work.</p></details>
+    <details><summary>Which Docker setups work?</summary>
+      <p>Docker Desktop, OrbStack, Colima, Rancher Desktop, Lima, or any engine on <code>/var/run/docker.sock</code> or a <code>unix://</code> <code>DOCKER_HOST</code>.</p></details>
+    <details><summary>Is it really free?</summary>
+      <p>Yes. It's MIT-licensed and open source. If it earns a place on your desktop, a star on GitHub helps others find it.</p></details>
+  </section>
+
+  <section>
+    <div class="final">
+      <h2>Put your Mac on glass.</h2>
+      <p class="sub" style="margin:0 auto 28px">Download, drag to Applications, press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>G</kbd>.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/Kushalsharma0702/Glassstats/releases/latest">Download for macOS</a>
+        <a class="btn ghost" href="https://github.com/Kushalsharma0702/Glassstats">Star on GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>© 2026 GlassStats contributors · MIT License</div>
+    <div>
+      <a href="https://github.com/Kushalsharma0702/Glassstats">GitHub</a>
+      <a href="https://github.com/Kushalsharma0702/Glassstats/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/Kushalsharma0702/Glassstats/blob/main/SECURITY.md">Security</a>
+    </div>
+  </footer>
+</div>
+</body>
+</html>
