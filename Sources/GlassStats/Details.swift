@@ -111,16 +111,10 @@ struct Details: View {
 
     private var sensors: some View {
         Form {
-            if model.preferences.modules.contains(.thermal) || model.preferences.modules.contains(.fans) {
+            if model.preferences.modules.contains(.thermal) {
                 Section("Thermals") {
-                    if model.preferences.modules.contains(.thermal) {
-                        LabeledContent("macOS thermal pressure", value: model.snapshot.thermal?.rawValue ?? "Unavailable")
-                        LabeledContent("Temperature sensor / history", value: "Unavailable")
-                    }
-                    if model.preferences.modules.contains(.fans) {
-                        LabeledContent("Fan speed", value: "Unavailable")
-                    }
-                    Text("GlassStats uses the thermal pressure signal published by macOS. Temperature and fan readings require a supported sensor provider.")
+                    LabeledContent("macOS thermal pressure", value: model.snapshot.thermal?.rawValue ?? "Unavailable")
+                    Text("GlassStats shows the thermal pressure level macOS publishes. It does not read temperature or fan sensors.")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -132,13 +126,13 @@ struct Details: View {
                         LabeledContent(gpu.name, value: gpu.unifiedMemory ? "Unified memory" : "Dedicated memory")
                         LabeledContent("Recommended working set", value: Display.bytes(gpu.workingSet))
                     }
-                    LabeledContent("System-wide utilization and memory usage", value: "Unavailable")
+                    LabeledContent("GPU utilization", value: model.snapshot.gpuUtilization.map { Display.percent($0) } ?? "Not reported")
                 }
             }
             if model.preferences.modules.contains(.neural) {
                 Section("Neural Engine") {
                     LabeledContent("Core ML compute device", value: model.snapshot.hardware?.neuralEngine == true ? "Available" : "Unavailable")
-                    LabeledContent("System-wide utilization", value: "Unavailable")
+                    LabeledContent("System-wide utilization", value: "Not reported by macOS")
                     Link("Profile a model with Core ML and Instruments",
                          destination: URL(string: "https://developer.apple.com/documentation/coreml/analyzing-a-core-ml-model-s-performance-in-xcode")!)
                 }
@@ -259,7 +253,11 @@ private struct PortList: View {
                     PortCloseSheet(plan: plan, cancel: { self.plan = nil }, confirm: { confirmClose(plan) })
                 }
             }
-            .onAppear { scope = model.preferences.portsLocalOnly ? "Localhost" : "Any bind" }
+            .onAppear {
+                scope = model.preferences.portsLocalOnly ? "Localhost" : "Any bind"
+                answerCloseAllRequest()
+            }
+            .onChange(of: model.closeAllPortsRequested) { answerCloseAllRequest() }
             .onChange(of: model.snapshot.ports?.date) { requesting = false }
             .onChange(of: transport) { selection = nil }
             .onChange(of: rows) { if let selection, !rows.contains(selection) { self.selection = nil } }
@@ -267,6 +265,13 @@ private struct PortList: View {
             ContentUnavailableView("Port monitoring is disabled", systemImage: "network",
                                    description: Text("Enable Ports in Monitoring settings."))
         }
+    }
+
+    /// TCP listeners only: stopping every process that merely holds a UDP socket would be too broad.
+    private func answerCloseAllRequest() {
+        guard model.closeAllPortsRequested else { return }
+        model.closeAllPortsRequested = false
+        prepareClose(model.snapshot.ports?.sockets.filter { $0.transport == .tcp } ?? [])
     }
 
     private func prepareClose(_ selected: [SocketReading]) {
@@ -290,7 +295,10 @@ private struct PortList: View {
         Task {
             let result = await model.closePorts(confirmed)
             working = false
-            actionMessage = "Stop requested for \(result.requested) · \(result.skipped) changed or skipped"
+            var parts = ["Stopped \(result.exited)"]
+            if result.stillRunning > 0 { parts.append("\(result.stillRunning) still shutting down or ignoring the request") }
+            if result.skipped > 0 { parts.append("\(result.skipped) changed or skipped") }
+            actionMessage = parts.joined(separator: " · ")
         }
     }
 

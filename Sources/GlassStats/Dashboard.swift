@@ -33,7 +33,7 @@ struct Dashboard: View {
     private var tiles: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 11) {
             if let alert = model.alert { alertBanner(alert) }
-            let cards = [Metric.cpu, .memory, .gpu, .neural, .thermal, .fans].filter { enabled.contains($0) }
+            let cards = [Metric.cpu, .memory, .gpu, .neural, .thermal].filter { enabled.contains($0) }
             if !cards.isEmpty {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
                     ForEach(cards) { metric in tile(metric) }
@@ -75,7 +75,7 @@ struct Dashboard: View {
                 headerButton("slider.horizontal.3", "Dashboard cards") {}
             } else {
                 Menu {
-                    ForEach(Metric.allCases) { metric in
+                    ForEach(Metric.selectable) { metric in
                         Toggle(metric.rawValue, isOn: model.cardBinding(metric))
                             .disabled(!model.preferences.isEnabled(metric))
                     }
@@ -139,22 +139,25 @@ struct Dashboard: View {
                         .frame(height: 24)
                 }
             case .gpu:
-                MetricValue(value: data.hardware?.gpus.isEmpty == false ? "Detected" : "Unavailable", compact: compact)
+                MetricValue(value: data.gpuUtilization.map { Display.percent($0) }
+                    ?? (data.hardware?.gpus.isEmpty == false ? "Detected" : "Unavailable"), compact: compact)
+                    .accessibilityLabel("GPU utilization")
                 note(data.hardware?.gpus.first?.name ?? "Metal device")
-                if !compact { note("Utilization unavailable") }
+                if data.gpuUtilization == nil {
+                    if !compact { note("Utilization not reported") }
+                } else if !compact && charts {
+                    Sparkline(primary: data.history.gpu.values, accent: accent, scale: 0...1, label: "GPU history")
+                        .frame(height: 24)
+                }
             case .neural:
                 MetricValue(value: data.hardware.map { $0.neuralEngine ? "Available" : "Unavailable" } ?? "—", compact: compact)
-                note("Live utilization unavailable")
-                if !compact { note("Core ML profiling") }
+                note("Neural Engine on this Mac")
+                if !compact { note("macOS reports no usage figure") }
             case .thermal:
                 MetricValue(value: data.thermal?.rawValue ?? "—", compact: compact)
                     .foregroundStyle(thermalColor)
                 note("System thermal pressure")
-                if !compact { note("Temperature sensor unavailable") }
-            case .fans:
-                MetricValue(value: "Unavailable", compact: compact)
-                note("Fan speed reading")
-                if !compact { note("Hardware-dependent") }
+                if !compact { note("Degrees are not reported by macOS") }
             default:
                 EmptyView()
             }
@@ -209,25 +212,37 @@ struct Dashboard: View {
     private var portsTile: some View {
         let ports = model.snapshot.ports
         let count = ports.map { $0.inspected == 0 ? "Unavailable" : "\($0.listeners) listening" } ?? "Discovering sockets"
-        return Button { show(.ports) } label: {
-            HStack(spacing: 11) {
-                Image(systemName: Metric.ports.symbol).foregroundStyle(color(.ports))
-                    .font(.system(size: 16)).frame(width: 25)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Open ports").font(.system(size: 12, weight: .semibold))
-                    note(count)
+        return HStack(spacing: 8) {
+            Button { show(.ports) } label: {
+                HStack(spacing: 11) {
+                    Image(systemName: Metric.ports.symbol).foregroundStyle(color(.ports))
+                        .font(.system(size: 16)).frame(width: 25)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Open ports").font(.system(size: 12, weight: .semibold))
+                        note(count)
+                    }
+                    Spacer()
                 }
-                Spacer()
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 13).padding(.vertical, compact ? 8 : 10)
-            .contentShape(Rectangle())
-            .modifier(GlassTile())
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the port inspector")
+            Button {
+                model.closeAllPortsRequested = true
+                show(.ports)
+            } label: {
+                Text("Close all…")
+                    .font(.system(size: 11, weight: .medium))
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(.primary.opacity(0.1), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled((ports?.listeners ?? 0) == 0)
+            .help("Review and stop your local development servers")
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Opens the port inspector")
+        .padding(.horizontal, 13).padding(.vertical, compact ? 8 : 10)
+        .modifier(GlassTile())
     }
 
     private var dockerTile: some View {

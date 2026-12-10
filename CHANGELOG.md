@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Added live GPU utilization and a GPU history chart.
+- Added a Close all button to the dashboard's Open ports card, with the usual review and confirmation.
+- Fixed RAM showing as unavailable when the app was built with a newer SDK than the macOS it runs on.
+- Docker monitoring now finds OrbStack, Colima, Rancher Desktop, Lima, and `unix://` `DOCKER_HOST` engines.
+- Port stops now report how many processes actually exited and how many are still running.
+- Removed the permanently empty Fans card and clarified that macOS reports thermal pressure, not degrees.
+- Added a browser demo, a landing page, and a GitHub Pages workflow.
+
 ## 0.2.0
 
 - Made clear glass the default and removed the dashboard’s native title bar and gradient fills.

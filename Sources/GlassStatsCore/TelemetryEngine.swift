@@ -80,6 +80,12 @@ public actor TelemetryEngine {
             await sampleNetwork(time: time, date: date, cutoff: cutoff, record: policy.recordHistory)
         }
 
+        if !policy.enabled.contains(.gpu) { snapshot.gpuUtilization = nil }
+        else if shouldSample(.gpu, at: time, interval: policy.cpu * active) {
+            snapshot.gpuUtilization = await provider.gpuUtilization()
+            if policy.recordHistory, let reading = snapshot.gpuUtilization { snapshot.history.gpu.add(reading, at: date, cutoff: cutoff) }
+        }
+
         if !policy.enabled.contains(.thermal) { snapshot.thermal = nil }
         else if shouldSample(.thermal, at: time, interval: policy.thermal * active) {
             snapshot.thermal = await provider.thermal()
@@ -116,6 +122,7 @@ public actor TelemetryEngine {
         snapshot.history.memory.prune(before: cutoff)
         snapshot.history.down.prune(before: cutoff)
         snapshot.history.up.prune(before: cutoff)
+        snapshot.history.gpu.prune(before: cutoff)
         if let historyStore, time >= historyDue, !clearHistory {
             historyDue = time + 5
             historyStore.write(date: date, values: [snapshot.cpu?.total, snapshot.memory?.fraction,

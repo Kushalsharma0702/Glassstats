@@ -12,6 +12,8 @@ typedef struct {
     bool has_swap;
 } GSMemory;
 bool gs_memory(GSMemory *memory);
+// Busiest GPU's utilization in percent (0-100), or -1 when the driver does not publish it.
+int gs_gpu_utilization(void);
 
 typedef struct { uint64_t received, sent; } GSNetwork;
 bool gs_network(const char *name, GSNetwork *counters);

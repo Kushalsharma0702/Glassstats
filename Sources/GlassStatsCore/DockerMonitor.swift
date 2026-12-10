@@ -48,10 +48,22 @@ public actor DockerMonitor {
     private let socketPaths: [String]
 
     public init(socketPaths: [String]? = nil) {
-        self.socketPaths = socketPaths ?? [
-            FileManager.default.homeDirectoryForCurrentUser.appending(path: ".docker/run/docker.sock").path,
-            "/var/run/docker.sock"
-        ]
+        self.socketPaths = socketPaths ?? Self.defaultSocketPaths()
+    }
+
+    /// Candidate Engine sockets, most specific first: an explicit `DOCKER_HOST`, then Docker Desktop,
+    /// OrbStack, Colima, Rancher Desktop and Lima, and finally the conventional system path.
+    public static func defaultSocketPaths(environment: [String: String] = ProcessInfo.processInfo.environment,
+                                          home: String = FileManager.default.homeDirectoryForCurrentUser.path) -> [String] {
+        var paths: [String] = []
+        if let host = environment["DOCKER_HOST"], host.hasPrefix("unix://") {
+            paths.append(String(host.dropFirst("unix://".count)))
+        }
+        paths += [".docker/run/docker.sock", ".orbstack/run/docker.sock", ".colima/default/docker.sock",
+                  ".rd/docker.sock", ".lima/docker/sock/docker.sock"].map { "\(home)/\($0)" }
+        paths.append("/var/run/docker.sock")
+        var seen = Set<String>()
+        return paths.filter { $0.hasPrefix("/") && seen.insert($0).inserted }
     }
 
     public func read() -> DockerInventory {

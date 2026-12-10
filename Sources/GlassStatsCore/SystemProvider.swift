@@ -12,6 +12,7 @@ public protocol MonitoringProvider: Actor {
     func memory() -> MemoryUsage?
     func network(at time: TimeInterval) -> (NetworkCounters, [String])?
     func thermal() -> ThermalState
+    func gpuUtilization() -> Double?
     func hardware() -> HardwareInfo
     func storage() -> StorageUsage?
     func processes(at time: TimeInterval) -> [ProcessReading]
@@ -107,6 +108,12 @@ public actor SystemProvider: MonitoringProvider {
             }
         }
         return addresses.sorted()
+    }
+
+    /// Fraction from 0 to 1, or nil when the graphics driver does not report it.
+    public func gpuUtilization() -> Double? {
+        let percent = gs_gpu_utilization()
+        return percent < 0 ? nil : Double(percent) / 100
     }
 
     public func thermal() -> ThermalState {

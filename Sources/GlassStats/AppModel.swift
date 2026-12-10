@@ -50,7 +50,7 @@ struct Preferences: Codable, Equatable {
     var persistHistory = false
     var shareWidgets = true
 
-    var cards: Set<Metric> { dashboardModules ?? Set(Metric.allCases) }
+    var cards: Set<Metric> { (dashboardModules ?? Set(Metric.selectable)).subtracting([.fans]) }
     var actions: Set<DetailPage> { dashboardActions ?? [.activity, .processes, .sensors] }
 
     func isEnabled(_ metric: Metric) -> Bool {
@@ -97,6 +97,8 @@ final class AppModel {
     private let dockerMonitor = DockerMonitor()
     private let portActions = PortActions()
     var alert: String?
+    /// Set by the dashboard; the port inspector answers it with the usual confirmation sheet.
+    var closeAllPortsRequested = false
     var loginStatusMessage: String?
     var preferencesChanged: (() -> Void)?
     var didSample: (() -> Void)?

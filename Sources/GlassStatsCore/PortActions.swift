@@ -13,6 +13,9 @@ public struct PortStopPlan: Sendable {
 public struct PortStopResult: Sendable {
     public let requested: Int
     public let skipped: Int
+    /// Processes confirmed gone shortly after the request. The rest ignored or are slow to honour SIGTERM.
+    public let exited: Int
+    public var stillRunning: Int { requested - exited }
 }
 
 public actor PortActions {
@@ -31,11 +34,27 @@ public actor PortActions {
 
     public func confirm(_ plan: PortStopPlan) async -> PortStopResult {
         let current = Set(await SystemProvider().ports().sockets)
-        var requested = 0
+        var signalled: [ProcessID] = []
         for (owner, endpoints) in Dictionary(grouping: plan.endpoints, by: \.owner) {
             guard endpoints.contains(where: current.contains) else { continue }
-            if gs_stop_listener(owner.pid, owner.started) { requested += 1 }
+            if gs_stop_listener(owner.pid, owner.started) { signalled.append(owner) }
         }
-        return .init(requested: requested, skipped: plan.owners.count - requested)
+        // Give well-behaved servers a moment to shut down, then report what actually happened.
+        var remaining = signalled
+        let provider = SystemProvider()
+        for _ in 0..<20 where !remaining.isEmpty {
+            remaining = await remaining.asyncFilter { await provider.process($0) != nil }
+            if !remaining.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+        }
+        return .init(requested: signalled.count, skipped: plan.owners.count - signalled.count,
+                     exited: signalled.count - remaining.count)
+    }
+}
+
+private extension Array {
+    func asyncFilter(_ keep: (Element) async -> Bool) async -> [Element] {
+        var result: [Element] = []
+        for element in self where await keep(element) { result.append(element) }
+        return result
     }
 }

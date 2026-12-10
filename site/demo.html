@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlassStats — Try it live</title>
+<meta name="description" content="Interactive browser demo of GlassStats: live vitals, the port inspector and Docker list, running on simulated data.">
+<style>
+:root{--bg:#07090f;--ink:#eef2fb;--muted:#9aa6bf;--line:rgba(255,255,255,.12);--glass:rgba(255,255,255,.07);
+  --cpu:#67e6ff;--mem:#c8a8ff;--net:#6ff0cd;--warn:#ffb86b;--bad:#ff7a8a;--btn-ink:#04121a}
+@media (prefers-color-scheme: light){:root{--bg:#e9edf7;--ink:#0c1324;--muted:#51607d;--line:rgba(12,19,36,.14);
+  --glass:rgba(255,255,255,.7);--cpu:#0a6b8f;--mem:#6a45d6;--net:#0a7a62;--warn:#a64d00;--bad:#b3243a;--btn-ink:#fff}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(50rem 36rem at 15% 0%,#1b3a6b66,transparent 60%),radial-gradient(46rem 34rem at 90% 20%,#5a2f8f55,transparent 60%),
+  radial-gradient(40rem 30rem at 50% 110%,#0f6c7855,transparent 60%)}
+.wrap{max-width:1040px;margin:0 auto;padding:22px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+header a{color:inherit;text-decoration:none}
+.badge{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--glass)}
+.btn{font:inherit;font-weight:600;border-radius:10px;padding:9px 16px;border:1px solid var(--line);background:var(--glass);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primary{background:linear-gradient(135deg,var(--cpu),var(--net));color:var(--btn-ink);border-color:transparent}
+.btn.danger{background:var(--bad);color:#fff;border-color:transparent}
+.btn:focus-visible,input:focus-visible,tr:focus-visible{outline:2px solid var(--cpu);outline-offset:2px}
+.panel{border:1px solid var(--line);background:var(--glass);border-radius:20px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.layout{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+.dash{padding:16px;display:grid;gap:12px}
+.dash h1{font-size:15px;margin:0 0 2px;display:flex;justify-content:space-between;align-items:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--glass)}
+.tile small{color:var(--muted);font-size:12px;display:block}
+.tile b{font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+svg.spark{width:100%;height:34px;display:block;margin-top:6px}
+.wide{grid-column:1/-1}
+.row{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
+.tab{font:inherit;color:var(--muted);background:none;border:0;border-radius:8px;padding:7px 12px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--glass);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.body{padding:14px}
+input[type=search]{width:100%;font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:12px;text-align:left;color:var(--muted);font-weight:600;padding:6px 8px}
+td{padding:9px 8px;border-top:1px solid var(--line)}
+tr.sel td{background:#67e6ff1f}
+tr[tabindex]{cursor:pointer}
+.tag{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.tag.protect{color:var(--warn)}
+.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.state{display:inline-flex;align-items:center;gap:6px}
+.state i{width:8px;height:8px;border-radius:50%;background:var(--net)}
+.state.off i{background:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);padding:22px;max-width:440px;width:92%}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 8px;font-size:18px}
+dialog .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 16px;box-shadow:0 20px 50px #0008;max-width:92%;display:none}
+.toast.show{display:block}
+.star{margin-top:22px;text-align:center;padding:22px}
+.star h2{margin:0 0 6px;font-size:20px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="index.html"><strong>← GlassStats</strong></a>
+    <span class="badge">Live demo · simulated data in your browser, nothing leaves this page</span>
+    <a class="btn" href="https://github.com/Kushalsharma0702/Glassstats">★ Star on GitHub</a>
+  </header>
+
+  <div class="layout">
+    <aside class="panel dash" aria-label="Dashboard preview">
+      <h1>GlassStats <span class="muted" style="font-weight:400;font-size:12px">updates every second</span></h1>
+      <div class="tiles">
+        <div class="tile"><small>CPU</small><b id="cpu">0%</b><svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><polyline id="cpuL" fill="none" stroke="var(--cpu)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg></div>
+        <div class="tile"><small>Memory</small><b id="mem">0 GB</b><svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><polyline id="memL" fill="none" stroke="var(--mem)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg></div>
+        <div class="tile wide"><small>Network</small>
+          <div class="row"><span>↓ <b id="down" style="font-size:19px">0</b></span><span>↑ <b id="up" style="font-size:19px">0</b></span></div>
+          <svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><polyline id="netL" fill="none" stroke="var(--net)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg></div>
+        <div class="tile"><small>Thermal pressure</small><b style="font-size:20px">Nominal</b></div>
+        <div class="tile"><small>Open ports</small><b id="portCount" style="font-size:20px">0</b></div>
+      </div>
+      <p class="muted" style="margin:0;font-size:13px">Try it: the inspector on the right is fully clickable. Press <strong>⌃⌥⌘G</strong> in the real app to show or hide this panel.</p>
+    </aside>
+
+    <main class="panel" aria-label="Inspector">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="ports">Ports</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="docker">Docker</button>
+      </div>
+      <div class="body" id="ports">
+        <input type="search" id="q" placeholder="Search port, process or PID, e.g. 3000 or node" aria-label="Search ports">
+        <table>
+          <thead><tr><th>Port</th><th>Process</th><th>PID</th><th>Scope</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="bar">
+          <span class="muted" id="hint">Select one or more rows (click or press Space), then stop them.</span>
+          <button class="btn danger" id="stop" disabled>Stop selected…</button>
+        </div>
+      </div>
+      <div class="body" id="docker" hidden>
+        <table>
+          <thead><tr><th>Container</th><th>Image</th><th>Status</th><th>Ports</th></tr></thead>
+          <tbody id="dock"></tbody>
+        </table>
+        <p class="muted" style="font-size:13px;margin-bottom:0">Read from your local Docker Engine: Docker Desktop, OrbStack, Colima, Rancher Desktop, Lima or <code>$DOCKER_HOST</code>.</p>
+      </div>
+    </main>
+  </div>
+
+  <div class="panel star" id="star" hidden>
+    <h2>Enjoying it? Put it on your real desktop.</h2>
+    <p class="muted" style="margin:0 0 14px">Free, open source and private. A star helps other developers find it.</p>
+    <a class="btn primary" href="https://github.com/Kushalsharma0702/Glassstats">★ Star the repo</a>
+    <a class="btn" href="https://github.com/Kushalsharma0702/Glassstats/releases/latest">Download for macOS</a>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <h2>Close ports by stopping their processes?</h2>
+  <p class="muted" id="dlgText" style="margin:0 0 6px"></p>
+  <ul id="dlgList" style="margin:6px 0 0;padding-left:18px"></ul>
+  <div class="acts"><button class="btn" id="cancel">Cancel</button><button class="btn danger" id="go">Stop</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const N = 60, series = {cpu:[],mem:[],net:[]};
+let t = 0;
+function fmtRate(b){return b>1e6?(b/1e6).toFixed(1)+" MB/s":(b/1e3).toFixed(0)+" KB/s"}
+function tick(){
+  t++;
+  const cpu = Math.max(3, Math.min(96, 22 + 14*Math.sin(t/7) + 10*Math.sin(t/2.3) + (Math.random()-.5)*10 + (t%47<4?35:0)));
+  const mem = 11.2 + 0.6*Math.sin(t/31) + (Math.random()-.5)*0.08;
+  const down = Math.max(2e3, 4e5 + 3e5*Math.sin(t/5) + Math.random()*9e5 + (t%29<5?4e6:0));
+  const up = Math.max(1e3, down*0.12 + Math.random()*8e4);
+  for (const [k,v] of [["cpu",cpu],["mem",mem/16*100],["net",Math.min(100,down/5e4)]]) { series[k].push(v); if(series[k].length>N) series[k].shift(); }
+  $("#cpu").textContent = cpu.toFixed(0)+"%";
+  $("#mem").textContent = mem.toFixed(1)+" GB";
+  $("#down").textContent = fmtRate(down); $("#up").textContent = fmtRate(up);
+  for (const [id,k] of [["cpuL","cpu"],["memL","mem"],["netL","net"]]) {
+    const a = series[k]; const step = 100/(N-1), off = (N-a.length)*step;
+    $("#"+id).setAttribute("points", a.map((v,i)=>`${(off+i*step).toFixed(1)},${(33-Math.min(32,v/100*32)).toFixed(1)}`).join(" "));
+  }
+}
+setInterval(tick,1000); for(let i=0;i<N;i++) tick();
+
+// ports
+let ports = [
+  {port:3000,proc:"node",pid:48213,scope:"localhost",ok:true,path:"/Users/you/app/server.js"},
+  {port:5173,proc:"vite",pid:48790,scope:"localhost",ok:true,path:"/Users/you/web/node_modules/.bin/vite"},
+  {port:5432,proc:"postgres",pid:812,scope:"localhost",ok:true,path:"/opt/homebrew/opt/postgresql@16/bin/postgres"},
+  {port:6379,proc:"redis-server",pid:830,scope:"localhost",ok:true,path:"/opt/homebrew/bin/redis-server"},
+  {port:8000,proc:"python3",pid:49102,scope:"all interfaces",ok:true,path:"/Users/you/api/.venv/bin/python3"},
+  {port:8080,proc:"com.docker.backend",pid:640,scope:"all interfaces",ok:false,why:"inside an app",path:"/Applications/Docker.app/…"},
+  {port:5000,proc:"ControlCenter",pid:512,scope:"all interfaces",ok:false,why:"system process",path:"/System/Library/…"},
+];
+const selected = new Set(); let touched = false;
+function renderPorts(){
+  const q = $("#q").value.trim().toLowerCase();
+  const list = ports.filter(p => !q || String(p.port).includes(q) || p.proc.toLowerCase().includes(q) || String(p.pid).includes(q));
+  $("#rows").innerHTML = list.map(p => `<tr tabindex="0" data-pid="${p.pid}" class="${selected.has(p.pid)?'sel':''}" aria-selected="${selected.has(p.pid)}">
+    <td><b>:${p.port}</b></td><td>${p.proc}</td><td>${p.pid}</td><td class="muted">${p.scope}</td>
+    <td>${p.ok?'':`<span class="tag protect" title="GlassStats won't offer to stop this">protected · ${p.why}</span>`}</td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">No matching listeners.</td></tr>`;
+  $("#portCount").textContent = ports.length;
+  const ok = [...selected].filter(pid => ports.find(p=>p.pid===pid)?.ok).length;
+  $("#stop").disabled = selected.size===0;
+  $("#stop").textContent = selected.size ? `Stop ${selected.size} selected…` : "Stop selected…";
+}
+function toggle(tr){ const pid=+tr.dataset.pid; selected.has(pid)?selected.delete(pid):selected.add(pid); renderPorts(); }
+$("#rows").addEventListener("click", e => { const tr=e.target.closest("tr[data-pid]"); if(tr) toggle(tr); });
+$("#rows").addEventListener("keydown", e => { if(e.key===" "||e.key==="Enter"){ const tr=e.target.closest("tr[data-pid]"); if(tr){e.preventDefault(); toggle(tr); setTimeout(()=>document.querySelector(`tr[data-pid="${tr.dataset.pid}"]`)?.focus(),0);} } });
+$("#q").addEventListener("input", renderPorts);
+
+const dlg = $("#dlg");
+$("#stop").addEventListener("click", () => {
+  const rows = ports.filter(p => selected.has(p.pid)), ok = rows.filter(p=>p.ok), skipped = rows.length-ok.length;
+  if(!ok.length){ toast("None of the selected processes are eligible. GlassStats protects system processes and apps."); return; }
+  $("#dlgText").textContent = "GlassStats will request a graceful stop (SIGTERM) for these local development processes." + (skipped?` ${skipped} protected selection${skipped>1?'s':''} will be skipped.`:"");
+  $("#dlgList").innerHTML = ok.map(p=>`<li><b>${p.proc}</b> · PID ${p.pid}<br><span class="muted">:${p.port} · ${p.path}</span></li>`).join("");
+  $("#go").textContent = `Stop ${ok.length} Process${ok.length>1?'es':''}`;
+  dlg.showModal();
+});
+$("#cancel").addEventListener("click", () => dlg.close());
+$("#go").addEventListener("click", () => {
+  const ok = ports.filter(p => selected.has(p.pid) && p.ok);
+  dlg.close(); toast(`Requested a graceful stop for ${ok.length}…`);
+  setTimeout(() => {
+    ports = ports.filter(p => !ok.includes(p)); selected.clear(); renderPorts();
+    toast(`Stopped ${ok.length} · ports freed: ${ok.map(p=>":"+p.port).join(", ")}`);
+    showStar();
+  }, 900);
+});
+function showStar(){ $("#star").hidden=false; }
+
+// docker
+const dockers = [
+  ["postgres-dev","postgres:16","running","Up 3 hours","5432 → 5432/tcp"],
+  ["redis","redis:7-alpine","running","Up 3 hours","6379 → 6379/tcp"],
+  ["api","myorg/api:dev","running","Up 12 minutes","0.0.0.0:8080 → 80/tcp"],
+  ["worker","myorg/worker:dev","exited","Exited (0) 2 hours ago",""],
+];
+$("#dock").innerHTML = dockers.map(d=>`<tr><td><b>${d[0]}</b></td><td class="muted">${d[1]}</td>
+  <td><span class="state ${d[2]==='running'?'':'off'}"><i></i>${d[3]}</span></td><td class="muted">${d[4]||'—'}</td></tr>`).join("");
+
+// tabs
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x===b));
+  $("#ports").hidden = b.dataset.tab!=="ports"; $("#docker").hidden = b.dataset.tab!=="docker";
+  if(b.dataset.tab==="docker") showStar();
+}));
+
+let toastTimer; function toast(m){ const el=$("#toast"); el.textContent=m; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3500); }
+renderPorts();
+</script>
+</body>
+</html>
